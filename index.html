@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Belly Slide</title>
+<meta name="description" content="A penguin, a mountain and 30 golden fish. Slide down in your browser.">
+<meta name="theme-color" content="#2b3266">
+<meta property="og:title" content="Belly Slide"><meta property="og:description" content="A penguin, a mountain and 30 golden fish. Slide down in your browser."><meta property="og:image" content="https://belly-slide.vercel.app/cover.jpg"><meta property="og:url" content="https://belly-slide.vercel.app"><meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="modulepreload" href="game.js">
+<style>html,body{margin:0;height:100%;background:#2b3266;overflow:hidden;font-family:Avenir Next,Segoe UI,system-ui,sans-serif;color:#fff3e2}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#2b3266,#8d74b0 55%,#f2a98a);transition:opacity .9s}#load.off{opacity:0;pointer-events:none}#load i{width:220px;height:5px;border-radius:5px;background:linear-gradient(90deg,#fff3e2 var(--p,0%),#ffffff30 var(--p,0%))}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #1c235099,0 0 14px #1c2350b0;transition:opacity .5s}#hud.hide{display:none}#title{position:absolute;left:6.5%;top:11%;transition:opacity .6s}#title b{display:block;font-size:min(5.2vw,62px);font-weight:700;letter-spacing:.01em}#title span{display:block;margin-top:12px;font-size:20px;font-weight:600;white-space:pre}#count,#clock{position:absolute;top:28px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}#count{left:6.5%}#clock{right:6.5%}#phone{display:none;position:fixed;left:0;right:0;bottom:0;padding:18px 20px 26px;text-align:center;font:600 16px/1.4 system-ui,sans-serif;color:#fff;background:linear-gradient(transparent,#0008);z-index:9}@media (pointer:coarse){#phone{display:block}}#nogl{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;font:600 17px/1.5 system-ui,sans-serif;background:#2b3266;z-index:10}
+/* --- mobile touch controls (Apollon tuning) --- */
+#tc{position:fixed;inset:0;z-index:8;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body.touch #tc{display:block}
+body.touch #phone{display:none!important}
+.tzone{position:absolute;bottom:0;height:58%;width:42%;touch-action:none}
+#tL{left:0}#tR{right:0}
+.tbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;color:#fff;font:700 15px/1 system-ui,sans-serif;display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tbtn.on{background:#f2a98a88;border-color:#fff3e2}
+#tStart{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:16px 34px;border-radius:40px;background:#ffffff2e;border:2px solid #ffffff77;color:#fff;font:700 19px/1 system-ui,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tStart.gone{display:none}
+#tRc{position:absolute;right:14px;top:max(64px,calc(env(safe-area-inset-top) + 58px));width:auto;padding:12px 16px;border-radius:22px;transform:none;background:#ffffff1f;border:1px solid #ffffff44;color:#fff;font:600 14px/1 system-ui,sans-serif}
+.tarr{position:absolute;bottom:max(48px,calc(env(safe-area-inset-bottom) + 22px));color:#ffffff9c;font:700 34px/1 system-ui,sans-serif;pointer-events:none}
+#tL .tarr{left:14%}#tR .tarr{right:14%}
+.tzone.pressed{background:linear-gradient(transparent,#ffffff14)}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud"><div id="title"><b></b><span></span></div><div id="count"></div><div id="clock"></div></div>
+<div id="load"><i></i></div>
+<div id="phone">This one needs a keyboard: open it on a computer.</div>
+<div id="nogl">This game needs WebGL 2.<br>Turn on hardware acceleration in the browser or try another one.</div>
+<div id="tc">
+  <div class="tzone" id="tL"><span class="tarr">◀</span></div>
+  <div class="tzone" id="tR"><span class="tarr">▶</span></div>
+  <div class="tbtn" id="tJump">JUMP</div>
+  <div class="tbtn" id="tRc" style="left:auto;transform:none">RESTART</div>
+  <div id="tStart">START ▶</div>
+</div>
+<script>if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('nogl').style.display='grid'</script>
+<script type="module" src="game.js"></script>
+<script>
+(function(){
+  var coarse=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||/[?&]touch=1/.test(location.search);
+  if(!coarse)return;
+  document.body.classList.add('touch');
+  function key(code,type){
+    document.dispatchEvent(new KeyboardEvent(type,{code:code,bubbles:true,cancelable:true}));
+  }
+  var held={};
+  function press(code,hold){
+    if(held[code])return;held[code]=1;
+    key(code,'keydown');
+    if(!hold)key(code,'keyup'); // edge-triggered tap (jump/restart); keys stay down for held zones
+  }
+  function release(code){
+    if(!held[code])return;held[code]=0;
+    document.dispatchEvent(new KeyboardEvent('keyup',{code:code,bubbles:true}));
+  }
+  var start=document.getElementById('tStart');
+  var zones=[[document.getElementById('tL'),'KeyA'],[document.getElementById('tR'),'KeyD']];
+  var jump=document.getElementById('tJump');
+  var rc=document.getElementById('tRc');
+  function bind(el,code,isZone){
+    el.addEventListener('touchstart',function(e){
+      e.preventDefault();
+      if(code==='Space'||code==='KeyR'){press(code);el.classList.add('on');setTimeout(function(){el.classList.remove('on');release(code);},70);}
+      else{press(code,true);if(isZone)el.classList.add('pressed');}
+    },{passive:false});
+    el.addEventListener('touchend',function(e){e.preventDefault();if(isZone){el.classList.remove('pressed');release(code);}},{passive:false});
+    el.addEventListener('touchcancel',function(e){if(isZone){el.classList.remove('pressed');release(code);}});
+  }
+  zones.forEach(function(z){bind(z[0],z[1],true)});
+  bind(jump,'Space',false);
+  bind(rc,'KeyR',false);
+  start.addEventListener('touchstart',function(e){
+    e.preventDefault();
+    press('Space');
+    setTimeout(function(){release('Space');start.classList.add('gone');},80);
+  },{passive:false});
+  addEventListener('contextmenu',function(e){if(document.body.classList.contains('touch'))e.preventDefault()});
+})();
+</script>
+</body>
+</html>

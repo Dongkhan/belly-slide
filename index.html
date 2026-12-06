@@ -10,78 +10,305 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="modulepreload" href="game.js">
-<style>html,body{margin:0;height:100%;background:#2b3266;overflow:hidden;font-family:Avenir Next,Segoe UI,system-ui,sans-serif;color:#fff3e2}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#2b3266,#8d74b0 55%,#f2a98a);transition:opacity .9s}#load.off{opacity:0;pointer-events:none}#load i{width:220px;height:5px;border-radius:5px;background:linear-gradient(90deg,#fff3e2 var(--p,0%),#ffffff30 var(--p,0%))}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #1c235099,0 0 14px #1c2350b0;transition:opacity .5s}#hud.hide{display:none}#title{position:absolute;left:6.5%;top:11%;transition:opacity .6s}#title b{display:block;font-size:min(5.2vw,62px);font-weight:700;letter-spacing:.01em}#title span{display:block;margin-top:12px;font-size:20px;font-weight:600;white-space:pre}#count,#clock{position:absolute;top:28px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}#count{left:6.5%}#clock{right:6.5%}#phone{display:none;position:fixed;left:0;right:0;bottom:0;padding:18px 20px 26px;text-align:center;font:600 16px/1.4 system-ui,sans-serif;color:#fff;background:linear-gradient(transparent,#0008);z-index:9}@media (pointer:coarse){#phone{display:block}}#nogl{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;font:600 17px/1.5 system-ui,sans-serif;background:#2b3266;z-index:10}
-/* --- mobile touch controls (Apollon tuning) --- */
-#tc{position:fixed;inset:0;z-index:8;display:none;touch-action:none;-webkit-user-select:none;user-select:none}
+<style>
+html,body{margin:0;height:100%;background:#2b3266;overflow:hidden;font-family:Avenir Next,Segoe UI,system-ui,sans-serif;color:#fff3e2;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#2b3266,#8d74b0 55%,#f2a98a);transition:opacity .9s;z-index:20}
+#load.off{opacity:0;pointer-events:none}
+#load i{width:220px;height:5px;border-radius:5px;background:linear-gradient(90deg,#fff3e2 var(--p,0%),#ffffff30 var(--p,0%))}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #1c235099,0 0 14px #1c2350b0;transition:opacity .5s;z-index:5}
+#hud.hide{display:none}
+#title{position:absolute;left:6.5%;right:6.5%;top:max(10%,calc(env(safe-area-inset-top) + 44px));transition:opacity .6s}
+#title b{display:block;font-size:clamp(30px,6.5vw,62px);font-weight:700;letter-spacing:.01em;line-height:1.1}
+#title span{display:block;margin-top:12px;font-size:clamp(13px,2.8vw,20px);font-weight:600;white-space:pre-wrap;line-height:1.45}
+body.touch #title span{display:none}
+#count,#clock{position:absolute;top:max(20px,calc(env(safe-area-inset-top) + 12px));font-size:clamp(16px,3.2vw,20px);font-weight:600;font-variant-numeric:tabular-nums}
+#count{left:max(18px,calc(env(safe-area-inset-left) + 18px))}
+#clock{right:max(18px,calc(env(safe-area-inset-right) + 18px))}
+#phone{display:none}
+#nogl{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;font:600 17px/1.5 system-ui,sans-serif;background:#2b3266;z-index:30}
+
+/* --- mobile / touch controls --- */
+#tc{position:fixed;inset:0;z-index:12;display:none;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none}
 body.touch #tc{display:block}
-body.touch #phone{display:none!important}
-.tzone{position:absolute;bottom:0;height:58%;width:42%;touch-action:none}
-#tL{left:0}#tR{right:0}
-.tbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;color:#fff;font:700 15px/1 system-ui,sans-serif;display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
-.tbtn.on{background:#f2a98a88;border-color:#fff3e2}
-#tStart{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:16px 34px;border-radius:40px;background:#ffffff2e;border:2px solid #ffffff77;color:#fff;font:700 19px/1 system-ui,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tc button,#tc .tpad{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;font-family:inherit;outline:none}
+
+/* Top-right utility buttons (below clock) */
+#tTop{position:absolute;right:max(14px,calc(env(safe-area-inset-right) + 12px));top:max(54px,calc(env(safe-area-inset-top) + 48px));display:flex;gap:8px;pointer-events:none}
+.tmini{padding:9px 13px;border-radius:18px;background:#1c235059;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1.5px solid #ffffff4d;color:#fff3e2;font:700 12px/1 system-ui,sans-serif;letter-spacing:.03em;transition:transform .08s,background .08s}
+.tmini.on{background:#f2a98aa8;border-color:#fff3e2;transform:scale(.95)}
+
+/* Center start / slide-again CTA */
+#tStart{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:16px 36px;border-radius:40px;background:#1c235066;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid #fff3e2bb;color:#fff3e2;font:700 19px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 8px 28px #1c235066;transition:opacity .2s,transform .1s}
+#tStart.on{background:#f2a98acc;transform:translate(-50%,-50%) scale(.95)}
 #tStart.gone{display:none}
-#tRc{position:absolute;right:14px;top:max(64px,calc(env(safe-area-inset-top) + 58px));width:auto;padding:12px 16px;border-radius:22px;transform:none;background:#ffffff1f;border:1px solid #ffffff44;color:#fff;font:600 14px/1 system-ui,sans-serif}
-.tarr{position:absolute;bottom:max(48px,calc(env(safe-area-inset-bottom) + 22px));color:#ffffff9c;font:700 34px/1 system-ui,sans-serif;pointer-events:none}
-#tL .tarr{left:14%}#tR .tarr{right:14%}
-.tzone.pressed{background:linear-gradient(transparent,#ffffff14)}
+#tHint{position:absolute;left:50%;top:calc(58% + 44px);transform:translateX(-50%);width:min(88vw,360px);text-align:center;font:600 13px/1.45 system-ui,sans-serif;color:#fff3e2dd;text-shadow:0 1px 4px #1c2350cc;pointer-events:none}
+#tHint.gone{display:none}
+
+/* Left-bottom steering pad (supports slide between left/right) */
+#tSteer{position:absolute;left:max(14px,calc(env(safe-area-inset-left) + 14px));bottom:max(20px,calc(env(safe-area-inset-bottom) + 14px));width:clamp(148px,36vw,210px);height:clamp(76px,15vh,98px);border-radius:48px;background:#1c235048;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid #ffffff44;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;box-shadow:0 6px 20px #1c235044}
+.tdir{display:grid;place-items:center;font:700 28px/1 system-ui,sans-serif;color:#fff3e2cc;transition:background .08s,color .08s}
+.tdir:first-child{border-right:1px solid #ffffff28}
+.tdir.on{background:#f2a98a88;color:#fff}
+
+/* Right-bottom speed + jump cluster */
+#tAct{position:absolute;right:max(14px,calc(env(safe-area-inset-right) + 14px));bottom:max(20px,calc(env(safe-area-inset-bottom) + 14px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+#tSpd{display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.tspd{width:64px;height:42px;border-radius:21px;background:#1c235048;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1.5px solid #ffffff44;color:#fff3e2ee;font:700 11px/1 system-ui,sans-serif;letter-spacing:.03em;display:grid;place-items:center;transition:transform .08s,background .08s}
+.tspd.on{background:#f2a98a99;border-color:#fff3e2;transform:scale(.95)}
+#tJump{width:clamp(78px,19vw,94px);height:clamp(78px,19vw,94px);border-radius:50%;background:#1c235052;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid #fff3e277;color:#fff3e2;font:700 14px/1 system-ui,sans-serif;letter-spacing:.04em;display:grid;place-items:center;box-shadow:0 6px 20px #1c235044;transition:transform .08s,background .08s}
+#tJump.on{background:#f2a98ab8;border-color:#fff3e2;transform:scale(.93)}
+
+@media (max-height:440px){
+  #title{top:max(8px,env(safe-area-inset-top))}
+  #tStart{top:56%;padding:12px 28px;font-size:16px}
+  #tHint{top:calc(56% + 34px);font-size:12px}
+  #tSteer{height:72px}
+  #tJump{width:76px;height:76px}
+  .tspd{width:58px;height:36px}
+}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="hud"><div id="title"><b></b><span></span></div><div id="count"></div><div id="clock"></div></div>
 <div id="load"><i></i></div>
-<div id="phone">This one needs a keyboard: open it on a computer.</div>
 <div id="nogl">This game needs WebGL 2.<br>Turn on hardware acceleration in the browser or try another one.</div>
-<div id="tc">
-  <div class="tzone" id="tL"><span class="tarr">◀</span></div>
-  <div class="tzone" id="tR"><span class="tarr">▶</span></div>
-  <div class="tbtn" id="tJump">JUMP</div>
-  <div class="tbtn" id="tRc" style="left:auto;transform:none">RESTART</div>
-  <div id="tStart">START ▶</div>
+<div id="tc" aria-label="Touch controls">
+  <div id="tTop">
+    <button type="button" class="tmini" id="tCam">CAM</button>
+    <button type="button" class="tmini" id="tRc">RESTART</button>
+  </div>
+  <button type="button" id="tStart">START ▶</button>
+  <div id="tHint">◀ ▶ 조향 | FAST/SLOW 속도 | JUMP 점프/트릭</div>
+  <div class="tpad" id="tSteer">
+    <div class="tdir" id="tL">◀</div>
+    <div class="tdir" id="tR">▶</div>
+  </div>
+  <div id="tAct">
+    <div id="tSpd">
+      <button type="button" class="tspd" id="tFast">FAST ▲</button>
+      <button type="button" class="tspd" id="tSlow">SLOW ▼</button>
+    </div>
+    <button type="button" id="tJump">JUMP</button>
+  </div>
 </div>
-<script>if(!document.createElement('canvas').getContext('webgl2'))document.getElementById('nogl').style.display='grid'</script>
+<script>
+(function(){
+  var nogl=document.getElementById('nogl');
+  var canvas=document.getElementById('view');
+  if(!document.createElement('canvas').getContext('webgl2')){
+    nogl.style.display='grid';
+    return;
+  }
+  canvas.addEventListener('webglcontextlost',function(e){
+    e.preventDefault();
+    nogl.innerHTML='WebGL context was lost.<br>Tap to reload the game.';
+    nogl.style.display='grid';
+    nogl.onclick=function(){location.reload();};
+  });
+})();
+</script>
 <script type="module" src="game.js"></script>
 <script>
 (function(){
-  var coarse=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||/[?&]touch=1/.test(location.search);
-  if(!coarse)return;
+  var isTouch = matchMedia('(pointer:coarse)').matches
+    || ('ontouchstart' in window)
+    || (navigator.maxTouchPoints > 0)
+    || /[?&]touch=1/.test(location.search)
+    || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!isTouch) return;
   document.body.classList.add('touch');
-  function key(code,type){
-    document.dispatchEvent(new KeyboardEvent(type,{code:code,bubbles:true,cancelable:true}));
+
+  // Reference-counted key state so multi-touch never sticks or drops held keys.
+  var keyCounts = Object.create(null);
+  var pointerKeys = new Map();
+
+  function dispatchKey(code, type) {
+    window.dispatchEvent(new KeyboardEvent(type, {
+      code: code,
+      key: code === 'Space' ? ' ' : code.replace(/^Key/, '').toLowerCase(),
+      bubbles: true,
+      cancelable: true
+    }));
   }
-  var held={};
-  function press(code,hold){
-    if(held[code])return;held[code]=1;
-    key(code,'keydown');
-    if(!hold)key(code,'keyup'); // edge-triggered tap (jump/restart); keys stay down for held zones
+
+  function keyDown(code) {
+    var prev = keyCounts[code] || 0;
+    keyCounts[code] = prev + 1;
+    if (prev === 0) dispatchKey(code, 'keydown');
   }
-  function release(code){
-    if(!held[code])return;held[code]=0;
-    document.dispatchEvent(new KeyboardEvent('keyup',{code:code,bubbles:true}));
+
+  function keyUp(code) {
+    var prev = keyCounts[code] || 0;
+    if (prev <= 0) return;
+    keyCounts[code] = prev - 1;
+    if (prev === 1) dispatchKey(code, 'keyup');
   }
-  var start=document.getElementById('tStart');
-  var zones=[[document.getElementById('tL'),'KeyA'],[document.getElementById('tR'),'KeyD']];
-  var jump=document.getElementById('tJump');
-  var rc=document.getElementById('tRc');
-  function bind(el,code,isZone){
-    el.addEventListener('touchstart',function(e){
+
+  function releaseAllKeys() {
+    pointerKeys.clear();
+    Object.keys(keyCounts).forEach(function(code) {
+      if (keyCounts[code] > 0) {
+        keyCounts[code] = 0;
+        dispatchKey(code, 'keyup');
+      }
+    });
+    document.querySelectorAll('#tc .on').forEach(function(el) {
+      el.classList.remove('on');
+    });
+  }
+
+  function tapKey(code, el, ms) {
+    keyDown(code);
+    if (el) el.classList.add('on');
+    setTimeout(function() {
+      keyUp(code);
+      if (el) el.classList.remove('on');
+    }, ms || 65);
+  }
+
+  function bindHoldButton(el, code) {
+    var active = new Set();
+    function sync() { el.classList.toggle('on', active.size > 0); }
+    el.addEventListener('pointerdown', function(e) {
       e.preventDefault();
-      if(code==='Space'||code==='KeyR'){press(code);el.classList.add('on');setTimeout(function(){el.classList.remove('on');release(code);},70);}
-      else{press(code,true);if(isZone)el.classList.add('pressed');}
-    },{passive:false});
-    el.addEventListener('touchend',function(e){e.preventDefault();if(isZone){el.classList.remove('pressed');release(code);}},{passive:false});
-    el.addEventListener('touchcancel',function(e){if(isZone){el.classList.remove('pressed');release(code);}});
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      if (!active.has(e.pointerId)) {
+        active.add(e.pointerId);
+        pointerKeys.set(e.pointerId, { code: code, set: active, sync: sync });
+        keyDown(code);
+        sync();
+      }
+    });
+    function end(e) {
+      if (active.delete(e.pointerId)) {
+        pointerKeys.delete(e.pointerId);
+        keyUp(code);
+        sync();
+      }
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
   }
-  zones.forEach(function(z){bind(z[0],z[1],true)});
-  bind(jump,'Space',false);
-  bind(rc,'KeyR',false);
-  start.addEventListener('touchstart',function(e){
+
+  function bindTapButton(el, code, afterFn) {
+    el.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      tapKey(code, el, 65);
+      if (afterFn) afterFn();
+    });
+  }
+
+  // Unified steering pad: supports tapping left/right AND sliding finger between left/right.
+  var steerPad = document.getElementById('tSteer');
+  var elL = document.getElementById('tL');
+  var elR = document.getElementById('tR');
+  var steerPointers = new Map(); // pointerId -> 'KeyA' | 'KeyD'
+
+  function syncSteerVisual() {
+    var hasL = false, hasR = false;
+    steerPointers.forEach(function(c) {
+      if (c === 'KeyA') hasL = true;
+      if (c === 'KeyD') hasR = true;
+    });
+    elL.classList.toggle('on', hasL);
+    elR.classList.toggle('on', hasR);
+  }
+
+  function steerCodeFromEvent(e) {
+    var rect = steerPad.getBoundingClientRect();
+    return (e.clientX - rect.left) < rect.width * 0.5 ? 'KeyA' : 'KeyD';
+  }
+
+  steerPad.addEventListener('pointerdown', function(e) {
     e.preventDefault();
-    press('Space');
-    setTimeout(function(){release('Space');start.classList.add('gone');},80);
-  },{passive:false});
-  addEventListener('contextmenu',function(e){if(document.body.classList.contains('touch'))e.preventDefault()});
+    try { steerPad.setPointerCapture(e.pointerId); } catch (_) {}
+    var code = steerCodeFromEvent(e);
+    var prev = steerPointers.get(e.pointerId);
+    if (prev !== code) {
+      if (prev) keyUp(prev);
+      steerPointers.set(e.pointerId, code);
+      keyDown(code);
+      syncSteerVisual();
+    }
+  });
+
+  steerPad.addEventListener('pointermove', function(e) {
+    if (!steerPointers.has(e.pointerId)) return;
+    var code = steerCodeFromEvent(e);
+    var prev = steerPointers.get(e.pointerId);
+    if (prev !== code) {
+      keyUp(prev);
+      steerPointers.set(e.pointerId, code);
+      keyDown(code);
+      syncSteerVisual();
+    }
+  });
+
+  function endSteer(e) {
+    var prev = steerPointers.get(e.pointerId);
+    if (prev) {
+      steerPointers.delete(e.pointerId);
+      keyUp(prev);
+      syncSteerVisual();
+    }
+  }
+  steerPad.addEventListener('pointerup', endSteer);
+  steerPad.addEventListener('pointercancel', endSteer);
+  steerPad.addEventListener('lostpointercapture', endSteer);
+
+  // Bind speed, jump, camera, restart buttons.
+  bindHoldButton(document.getElementById('tFast'), 'KeyW');
+  bindHoldButton(document.getElementById('tSlow'), 'KeyS');
+  bindTapButton(document.getElementById('tJump'), 'Space');
+  bindTapButton(document.getElementById('tCam'), 'KeyC');
+  bindTapButton(document.getElementById('tRc'), 'KeyR');
+
+  // Sync START / SLIDE AGAIN CTA with game HUD state (#title).
+  var titleEl = document.getElementById('title');
+  var titleHead = titleEl.querySelector('b');
+  var startBtn = document.getElementById('tStart');
+  var hintEl = document.getElementById('tHint');
+  var isEndScreen = false;
+
+  function syncStartVisibility() {
+    var visible = parseFloat(titleEl.style.opacity || '1') > 0.5;
+    var heading = (titleHead && titleHead.textContent) || '';
+    isEndScreen = /of \d+ fish/i.test(heading);
+    startBtn.textContent = isEndScreen ? 'SLIDE AGAIN ▶' : 'START ▶';
+    startBtn.classList.toggle('gone', !visible);
+    hintEl.classList.toggle('gone', !visible || isEndScreen);
+  }
+
+  var observer = new MutationObserver(syncStartVisibility);
+  observer.observe(titleEl, { attributes: true, attributeFilter: ['style'], subtree: true, childList: true, characterData: true });
+  syncStartVisibility();
+
+  startBtn.addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    if (isEndScreen) {
+      tapKey('KeyR', startBtn, 65);
+      setTimeout(function() { tapKey('Space', null, 65); }, 110);
+    } else {
+      tapKey('Space', startBtn, 65);
+    }
+  });
+
+  window.addEventListener('blur', function() {
+    steerPointers.clear();
+    releaseAllKeys();
+  });
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      steerPointers.clear();
+      releaseAllKeys();
+    }
+  });
+  window.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+  });
 })();
 </script>
 </body>
